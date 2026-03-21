@@ -16,9 +16,9 @@ Legenda: `pendente` | `em andamento` | `concluído`
 
 1. `F1.1 Config`: `concluído`
 2. `F1.2 Dados`: `concluído`
-3. `F1.3 Modelo`: `pendente`
-4. `F1.4 Infra base`: `pendente`
-5. `F1.5 Validação da fase`: `pendente`
+3. `F1.3 Modelo`: `concluído`
+4. `F1.4 Infra base`: `concluído`
+5. `F1.5 Validação da fase`: `concluído`
 6. `F2.1 Captura YouTube`: `pendente`
 7. `F2.2 Registro de novos vídeos`: `pendente`
 8. `F2.3 Orquestração por comando`: `pendente`
@@ -278,3 +278,4 @@ Critério de pronto da Fase 5:
 1. Não quebrar limites de camada definidos em `standards/LAYER_BOUNDARIES.md`.
 2. Evitar anti-patterns listados em `standards/ANTI_PATTERNS.md`.
 3. Manter consistência de estilo com `standards/CODE_STYLE_RULES.md`.
+
