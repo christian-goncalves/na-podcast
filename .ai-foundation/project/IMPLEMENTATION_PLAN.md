@@ -1,0 +1,280 @@
+## Implementation Plan
+
+Data: 2026-03-21
+Escopo oficial: `.ai-foundation/project/PROJECT_SCOPE.md`
+Referência arquitetural: `.ai-foundation/project/ARCHITECTURE_NOTES.md`
+
+## Como usar este plano
+
+1. Executar as fases em ordem.
+2. Só avançar quando o critério de pronto da fase estiver atendido.
+3. Registrar desvios e trade-offs em `DECISIONS_LOG.md`.
+
+## Status de execução
+
+Legenda: `pendente` | `em andamento` | `concluído`
+
+1. `F1.1 Config`: `concluído`
+2. `F1.2 Dados`: `concluído`
+3. `F1.3 Modelo`: `pendente`
+4. `F1.4 Infra base`: `pendente`
+5. `F1.5 Validação da fase`: `pendente`
+6. `F2.1 Captura YouTube`: `pendente`
+7. `F2.2 Registro de novos vídeos`: `pendente`
+8. `F2.3 Orquestração por comando`: `pendente`
+9. `F2.4 Agendamento`: `pendente`
+10. `F2.5 Validação da fase`: `pendente`
+11. `F3.1 Job de envio`: `pendente`
+12. `F3.2 Service de envio`: `pendente`
+13. `F3.3 Despacho de pendentes`: `pendente`
+14. `F3.4 Status e erro operacional`: `pendente`
+15. `F3.5 Validação da fase`: `pendente`
+16. `F4.1 Métricas`: `pendente`
+17. `F4.2 Logs estruturados`: `pendente`
+18. `F4.3 Execução contínua`: `pendente`
+19. `F4.4 Validação da fase`: `pendente`
+20. `F5.1 Testes de feature`: `pendente`
+21. `F5.2 Testes de serviço`: `pendente`
+22. `F5.3 Testes de integração (controlados)`: `pendente`
+23. `F5.4 Validação da fase`: `pendente`
+
+## Fase 1 - Fundação técnica
+
+### F1.1 Config
+
+Tarefas:
+
+1. Criar `config/youtube.php`.
+2. Criar `config/whatsapp.php`.
+3. Criar `config/automation.php`.
+4. Mapear variáveis necessárias no `.env.example`.
+5. Garantir que serviços usem `config()` (sem `env()` fora de `config/*.php`).
+
+Saídas esperadas:
+
+1. Configuração por domínio centralizada.
+2. Defaults seguros para ambiente local.
+
+
+---
+
+
+### F1.2 Dados
+
+Tarefas:
+
+1. Criar migration `create_videos_table`.
+2. Adicionar `youtube_id` com índice único.
+3. Adicionar campos de rastreio:
+- `sent_to_whatsapp` (bool, default false)
+- `sent_at` (nullable)
+- `send_attempts` (int, default 0)
+- `last_error` (nullable text)
+
+Saídas esperadas:
+
+1. Base de dados pronta para idempotência e retry.
+
+### F1.3 Modelo
+
+Tarefas:
+
+1. Criar `app/Models/Video.php`.
+2. Definir `fillable`.
+3. Definir `casts` (`published_at`, `sent_at`, `sent_to_whatsapp`).
+
+Saídas esperadas:
+
+1. Modelo pronto para ingestão e atualização de status.
+
+### F1.4 Infra base
+
+Tarefas:
+
+1. Criar `app/Infrastructure/Youtube/YoutubeClient.php`.
+2. Criar `app/Infrastructure/Whatsapp/EvolutionApiClient.php`.
+3. Definir contratos simples de entrada/saída para os clients.
+
+Saídas esperadas:
+
+1. Camada de integração externa desacoplada da regra de negócio.
+
+### F1.5 Validação da fase
+
+Checklist:
+
+1. `php artisan migrate` executa com sucesso.
+2. Não há `env(` fora de `config/*.php`.
+3. Estrutura de pastas segue padrão por domínio.
+
+Critério de pronto da Fase 1:
+
+1. Foundation técnica preparada para construir fluxos de ingestão e envio.
+
+## Fase 2 - Ingestão e deduplicação
+
+### F2.1 Captura YouTube
+
+Tarefas:
+
+1. Implementar `FetchLatestVideosService`.
+2. Normalizar payload (id, título, url, thumbnail, published_at).
+
+### F2.2 Registro de novos vídeos
+
+Tarefas:
+
+1. Implementar `RegisterNewVideosService`.
+2. Persistir apenas vídeos inéditos (dedup por `youtube_id`).
+
+### F2.3 Orquestração por comando
+
+Tarefas:
+
+1. Criar `CheckYoutubeChannelCommand`.
+2. Encadear fluxo de captura e registro.
+
+### F2.4 Agendamento
+
+Tarefas:
+
+1. Agendar execução a cada 5 minutos (Laravel 13: `withSchedule` e/ou `routes/console.php`).
+
+### F2.5 Validação da fase
+
+Checklist:
+
+1. Primeira execução cria registros novos.
+2. Reexecução não duplica dados.
+3. Logs básicos do fluxo de verificação estão presentes.
+
+Critério de pronto da Fase 2:
+
+1. Ingestão automática estável e idempotente.
+
+## Fase 3 - Entrega WhatsApp assíncrona
+
+### F3.1 Job de envio
+
+Tarefas:
+
+1. Criar `SendVideoToWhatsappJob`.
+2. Configurar fila e retries iniciais.
+
+### F3.2 Service de envio
+
+Tarefas:
+
+1. Implementar `SendVideoMessageService`.
+2. Integrar com `EvolutionApiClient`.
+
+### F3.3 Despacho de pendentes
+
+Tarefas:
+
+1. Implementar `DispatchPendingVideosService`.
+2. Selecionar vídeos ainda não enviados.
+3. Disparar jobs por vídeo.
+
+### F3.4 Status e erro operacional
+
+Tarefas:
+
+1. Atualizar `sent_to_whatsapp` e `sent_at` no sucesso.
+2. Incrementar `send_attempts` na falha.
+3. Persistir `last_error` quando ocorrer exceção.
+
+### F3.5 Validação da fase
+
+Checklist:
+
+1. Fluxo feliz envia e marca como enviado.
+2. Falha mantém rastreabilidade de tentativa/erro.
+3. Jobs executam sem bloquear ingestão.
+
+Critério de pronto da Fase 3:
+
+1. Entrega assíncrona funcional com controle de estado.
+
+## Fase 4 - Confiabilidade e operação
+
+### F4.1 Métricas
+
+Tarefas:
+
+1. Instrumentar contadores de sucesso/erro.
+2. Instrumentar duração dos fluxos críticos.
+3. Registrar eventos de fallback (se aplicado).
+
+### F4.2 Logs estruturados
+
+Tarefas:
+
+1. Padronizar contexto: `feature`, `action`, `youtube_id`, `result`.
+2. Garantir logs úteis para diagnóstico.
+
+### F4.3 Execução contínua
+
+Tarefas:
+
+1. Definir comando de cron para `schedule:run`.
+2. Definir execução de worker com supervisor (`queue:work`).
+
+### F4.4 Validação da fase
+
+Checklist:
+
+1. Operação consegue identificar falhas rapidamente.
+2. Fluxo fica estável em execução contínua.
+
+Critério de pronto da Fase 4:
+
+1. Observabilidade e operação mínimas prontas para produção inicial.
+
+## Fase 5 - Testes e hardening
+
+### F5.1 Testes de feature
+
+Tarefas:
+
+1. Cobrir command/scheduler e resposta esperada de fluxos principais.
+
+### F5.2 Testes de serviço
+
+Tarefas:
+
+1. Cobrir deduplicação.
+2. Cobrir envio com sucesso.
+3. Cobrir envio com falha e retry.
+
+### F5.3 Testes de integração (controlados)
+
+Tarefas:
+
+1. Usar fakes/mocks de YouTube/Evolution API.
+2. Validar contratos de payload.
+
+### F5.4 Validação da fase
+
+Checklist:
+
+1. Testes críticos passando.
+2. Regressão principal protegida.
+
+Critério de pronto da Fase 5:
+
+1. MVP com base de qualidade para evolução segura.
+
+## Sequência de execução recomendada
+
+1. Fase 1
+2. Fase 2
+3. Fase 3
+4. Fase 4
+5. Fase 5
+
+## Regra de governança
+
+1. Não quebrar limites de camada definidos em `standards/LAYER_BOUNDARIES.md`.
+2. Evitar anti-patterns listados em `standards/ANTI_PATTERNS.md`.
+3. Manter consistência de estilo com `standards/CODE_STYLE_RULES.md`.
