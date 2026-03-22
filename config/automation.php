@@ -15,4 +15,10 @@ return [
     'limits' => [
         'dispatch_batch_size' => (int) env('AUTOMATION_DISPATCH_BATCH_SIZE', 20),
     ],
+
+    'metrics' => [
+        'enabled' => env('AUTOMATION_METRICS_ENABLED', true),
+        'prefix' => env('AUTOMATION_METRICS_PREFIX', 'automation_'),
+        'cache_ttl' => (int) env('AUTOMATION_METRICS_CACHE_TTL', 300),
+    ],
 ];

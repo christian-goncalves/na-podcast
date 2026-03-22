@@ -26,21 +26,21 @@ Legenda: `pendente` | `em andamento` | `concluído`
 9. `F2.4 Agendamento`: `concluído`
 10. `F2.5 Validação da fase`: `concluído`
 ---
-11. `F3.1 Job de envio`: `pendente`
-12. `F3.2 Service de envio`: `pendente`
-13. `F3.3 Despacho de pendentes`: `pendente`
-14. `F3.4 Status e erro operacional`: `pendente`
-15. `F3.5 Validação da fase`: `pendente`
+11. `F3.1 Job de envio`: `concluído`
+12. `F3.2 Service de envio`: `concluído`
+13. `F3.3 Despacho de pendentes`: `concluído`
+14. `F3.4 Status e erro operacional`: `concluído`
+15. `F3.5 Validação da fase`: `concluído`
 ---
-16. `F4.1 Métricas`: `pendente`
-17. `F4.2 Logs estruturados`: `pendente`
-18. `F4.3 Execução contínua`: `pendente`
-19. `F4.4 Validação da fase`: `pendente`
+16. `F4.1 Métricas`: `concluído`
+17. `F4.2 Logs estruturados`: `concluído`
+18. `F4.3 Execução contínua`: `concluído`
+19. `F4.4 Validação da fase`: `concluído`
 ---
-20. `F5.1 Testes de feature`: `pendente`
-21. `F5.2 Testes de serviço`: `pendente`
-22. `F5.3 Testes de integração (controlados)`: `pendente`
-23. `F5.4 Validação da fase`: `pendente`
+20. `F5.1 Testes de feature`: `concluído`
+21. `F5.2 Testes de serviço`: `concluído`
+22. `F5.3 Testes de integração (controlados)`: `concluído`
+23. `F5.4 Validação da fase`: `concluído`
 
 ## Fase 1 - Fundação técnica
 
@@ -282,6 +282,10 @@ Critério de pronto da Fase 5:
 1. Não quebrar limites de camada definidos em `standards/LAYER_BOUNDARIES.md`.
 2. Evitar anti-patterns listados em `standards/ANTI_PATTERNS.md`.
 3. Manter consistência de estilo com `standards/CODE_STYLE_RULES.md`.
+
+
+
+
 
 
 

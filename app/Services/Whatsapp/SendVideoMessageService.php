@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Whatsapp;
+
+use App\Infrastructure\Whatsapp\Contracts\EvolutionApiClientInterface;
+use App\Models\Video;
+
+final class SendVideoMessageService
+{
+    public function __construct(
+        private readonly EvolutionApiClientInterface $evolutionApiClient,
+    ) {}
+
+    /**
+     * @return array{
+     *     success: bool,
+     *     status_code: int,
+     *     provider_message_id: string|null,
+     *     response: array<string, mixed>,
+     *     error: string|null
+     * }
+     */
+    public function handle(Video $video): array
+    {
+        $groupId = trim((string) config('whatsapp.destination.group_id', ''));
+
+        if ($groupId === '') {
+            return [
+                'success' => false,
+                'status_code' => 0,
+                'provider_message_id' => null,
+                'response' => [],
+                'error' => 'whatsapp_group_not_configured',
+            ];
+        }
+
+        $result = $this->evolutionApiClient->sendTextMessage(
+            $groupId,
+            $this->buildMessage($video)
+        );
+
+        return [
+            'success' => (bool) ($result['success'] ?? false),
+            'status_code' => (int) ($result['status_code'] ?? 0),
+            'provider_message_id' => isset($result['provider_message_id']) ? (string) $result['provider_message_id'] : null,
+            'response' => is_array($result['response'] ?? null) ? $result['response'] : [],
+            'error' => $this->resolveError($result),
+        ];
+    }
+
+    private function buildMessage(Video $video): string
+    {
+        $title = trim((string) $video->title);
+        $url = trim((string) $video->url);
+
+        return "Novo video publicado\n\n{$title}\n\n{$url}";
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     */
+    private function resolveError(array $result): ?string
+    {
+        if ((bool) ($result['success'] ?? false)) {
+            return null;
+        }
+
+        $responseError = data_get($result, 'response.error');
+
+        if (is_string($responseError) && trim($responseError) !== '') {
+            return trim($responseError);
+        }
+
+        return 'whatsapp_send_failed';
+    }
+}
