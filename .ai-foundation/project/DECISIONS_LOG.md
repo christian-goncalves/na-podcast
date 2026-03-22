@@ -1,200 +1,35 @@
-## 1. Stack necessária para a automação
+# DECISIONS_LOG
 
-**Infraestrutura base**
+Status: ativo
+Atualizado em: 2026-03-22
 
-* Laravel — orquestração da automação
-* PHP 8.4
-* Nginx
-* MariaDB ou SQLite (para persistência simples)
+> LEGACY NOTICE
+> Versoes antigas deste arquivo continham conteudo duplicado do escopo.
+> A partir desta data, este arquivo registra somente decisoes e trade-offs.
 
-**Integrações**
+## Entradas de decisao
 
-* YouTube Data API ou RSS do canal
-* Evolution API — gateway de envio para WhatsApp
-* WhatsApp — destino (grupo)
+### 2026-03-22 - Governanca documental (limpeza conservadora)
 
-**Processamento assíncrono**
+Contexto:
+- A pasta `project` tinha sobreposicao de conteudo entre escopo, objetivo e decisoes.
 
-* Laravel Scheduler
-* Laravel Queue
-* Redis (opcional, recomendado)
+Decisao:
+1. `PROJECT_SCOPE.md` permanece como fonte oficial (congelado).
+2. `PROJECT_OBJECTIVE.md` passa a conter somente objetivo executivo.
+3. `DECISIONS_LOG.md` passa a registrar apenas decisoes novas.
+4. `IMPLEMENTATION_PLAN.md` vira historico de execucao concluida.
+5. `OPERATIONS_RUNBOOK.md` permanece como referencia de operacao.
 
-**Operação**
+Trade-off:
+- Mantemos arquivos existentes (sem exclusao) para preservar historico.
+- Reduzimos ambiguidade com papeis explicitos por documento.
 
-* Cron
-* Supervisor (para workers)
+### 2026-03-21 - Decisoes tecnicas de implementacao
 
----
-
-# 2. Fluxo lógico da automação
-
-```
-Scheduler (cron)
-      ↓
-Consultar canal YouTube
-      ↓
-Identificar vídeo novo
-      ↓
-Salvar link no banco
-      ↓
-Job de envio
-      ↓
-Evolution API
-      ↓
-Grupo WhatsApp
-```
-
----
-
-# 3. Estrutura sugerida do projeto
-
-### Diretório raiz
-
-```
-/var/www/yt-whatsapp-bot
-```
-
----
-
-### Estrutura simplificada
-
-```
-yt-whatsapp-bot
-│
-├── app
-│   ├── Console
-│   │   └── Commands
-│   │        CheckYoutubeChannel.php
-│   │
-│   ├── Jobs
-│   │     SendVideoToWhatsapp.php
-│   │
-│   ├── Services
-│   │     YoutubeService.php
-│   │     WhatsappService.php
-│   │
-│   └── Models
-│         Video.php
-│
-├── database
-│   └── migrations
-│        create_videos_table.php
-│
-├── routes
-│   └── console.php
-│
-├── config
-│   └── services.php
-│
-├── storage
-│
-├── .env
-└── artisan
-```
-
----
-
-# 4. Responsabilidade dos componentes
-
-**YoutubeService**
-
-* consulta API/RSS
-* identifica vídeo novo
-
-**Model Video**
-
-* armazena:
-
-  * título
-  * link
-  * thumbnail
-  * data publicação
-  * status enviado
-
-**Command**
-
-```
-CheckYoutubeChannel
-```
-
-* executado pelo scheduler
-* verifica novos vídeos
-
-**Job**
-
-```
-SendVideoToWhatsapp
-```
-
-* envia mensagem via Evolution API
-
-**WhatsappService**
-
-* encapsula chamada HTTP para Evolution API
-
----
-
-# 5. Estrutura de dados mínima
-
-Tabela:
-
-```
-videos
-```
-
-Campos:
-
-```
-id
-youtube_id
-title
-url
-thumbnail
-published_at
-sent_to_whatsapp
-created_at
-```
-
----
-
-# 6. Scheduler
-
-No Laravel:
-
-```
-app/Console/Kernel.php
-```
-
-Executar a cada 5 minutos.
-
----
-
-# 7. Resultado final da automação
-
-Mensagem enviada ao grupo:
-
-```
-🎬 Novo vídeo publicado
-
-Título do vídeo
-
-https://youtube.com/xxxxx
-```
-
-ou
-
-**thumbnail + legenda**
-
----
-
-✅ **Resumo executivo**
-
-Stack mínima:
-
-* Laravel
-* YouTube API / RSS
-* Banco simples
-* Evolution API
-* Scheduler + Queue
-
-Isso roda **tranquilamente na sua instância AWS Lightsail de 2 GB** junto com seu app atual.
+1. Service layer como centro da regra de negocio.
+2. Integracoes externas em camada de infraestrutura.
+3. Idempotencia por `youtube_id` unico.
+4. Envio WhatsApp por fila para desacoplar ingestao.
+5. Scheduler compatível com Laravel 13 (`withSchedule`/`routes/console.php`).
+6. Observabilidade minima desde o MVP.

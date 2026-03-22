@@ -1,3 +1,15 @@
+# PROJECT_SCOPE (FONTE OFICIAL - CONGELADO)
+
+Status: ativo
+Data de congelamento: 2026-03-22
+
+Este documento define o escopo oficial do projeto. Para arquitetura e implementacao, use em conjunto:
+- `ARCHITECTURE_NOTES.md`
+- `IMPLEMENTATION_PLAN.md`
+- `OPERATIONS_RUNBOOK.md`
+
+---
+
 ## 1. Stack necessária para a automação
 
 **Infraestrutura base**
