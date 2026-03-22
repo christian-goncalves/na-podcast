@@ -149,3 +149,20 @@ Regra:
 ## 8) Historico resumido de versoes
 
 1. `1.0.0` (2026-03-22): consolidacao inicial da fonte unica de verdade com estado vigente de automacao YouTube -> WhatsApp + fluxo manual local.
+## 9) Proxima etapa recomendada
+
+Objetivo imediato:
+
+1. Executar teste manual real ponta a ponta com credenciais de producao/homologacao da Evolution API.
+
+Checklist da etapa:
+
+1. Preencher `.env` com `YOUTUBE_RSS_URL`, `WHATSAPP_EVOLUTION_BASE_URL`, `WHATSAPP_EVOLUTION_INSTANCE`, `WHATSAPP_EVOLUTION_TOKEN`, `WHATSAPP_GROUP_ID` e `WHATSAPP_MESSAGE_TEMPLATE`.
+2. Garantir `AUTOMATION_POLL_EVERY_MINUTES=20` e `AUTOMATION_DISPATCH_BATCH_SIZE=1`.
+3. Rodar `php artisan config:clear`.
+4. Executar `php artisan youtube:check-channel`.
+5. Executar `php artisan queue:work --once` (ou worker ativo).
+6. Validar mensagem recebida no grupo com template + link.
+7. Validar no banco `sent_to_whatsapp=true` para o video enviado.
+8. Validar logs com `youtube_check_channel_completed` e `whatsapp_send_video_success`.
+9. Reexecutar o fluxo e confirmar idempotencia (sem reenvio do mesmo `youtube_id`).
