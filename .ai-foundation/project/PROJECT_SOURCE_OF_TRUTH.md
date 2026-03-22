@@ -1,7 +1,7 @@
 # PROJECT_SOURCE_OF_TRUTH
 
 Status: ativo
-Versao: 1.1.0
+Versao: 1.3.0
 Atualizado em: 2026-03-22
 Autor da atualizacao: codex
 
@@ -150,6 +150,7 @@ Regra:
 
 1. 1.0.0 (2026-03-22): consolidacao inicial da fonte unica de verdade com estado vigente de automacao YouTube -> WhatsApp + fluxo manual local.
 2. 1.1.0 (2026-03-22): adiciona politica oficial de fallback RSS -> API v3 com logs e metricas de diagnostico.
+3. 1.3.0 (2026-03-22): adiciona estrategia oficial da stack Evolution API em servidor AWS Ubuntu sem Docker com HTTPS.
 ## 9) Proxima etapa recomendada
 
 Objetivo imediato:
@@ -195,3 +196,59 @@ Observabilidade de fallback:
 - `automation_youtube_rss_empty_count`
 - `automation_youtube_fallback_api_count`
 - `automation_youtube_fallback_api_success_count`
+## 11) Diagnostico WhatsApp (Evolution API)
+
+Comandos oficiais para homologacao/producao:
+
+1. `php artisan whatsapp:list-groups`
+- lista grupos disponiveis na instancia Evolution.
+- usar `group_id` retornado para preencher `WHATSAPP_GROUP_ID`.
+
+2. `php artisan whatsapp:diagnose`
+- valida configuracao base (`base_url`, `instance`, `token`, `group_id`).
+- valida conexao/auth com Evolution.
+- valida listagem de grupos.
+
+3. `php artisan whatsapp:diagnose --send-test`
+- executa diagnostico completo e envia mensagem de teste no grupo configurado.
+
+Configuracao complementar de endpoints Evolution:
+
+1. `WHATSAPP_EVOLUTION_ENDPOINT_SEND_TEXT`
+2. `WHATSAPP_EVOLUTION_ENDPOINT_CONNECTION_STATE`
+3. `WHATSAPP_EVOLUTION_ENDPOINT_LIST_GROUPS`
+
+Logs de diagnostico adicionados:
+
+1. `whatsapp_diagnose_start`
+2. `whatsapp_diagnose_step_result`
+3. `whatsapp_list_groups_success` / `whatsapp_list_groups_failed`
+4. `whatsapp_test_message_success` / `whatsapp_test_message_failed`
+
+## 12) Stack Evolution API no Servidor (AWS Ubuntu sem Docker)
+
+Topologia oficial:
+
+1. EC2 Ubuntu 22.04/24.04 executa Evolution API localmente (sem Docker) como servico `systemd`.
+2. Nginx no mesmo servidor publica endpoint HTTPS com dominio dedicado.
+3. Evolution fica escutando localmente (`127.0.0.1`) e recebe trafego apenas via reverse proxy.
+4. Aplicacao Laravel externa consome Evolution via `WHATSAPP_EVOLUTION_BASE_URL` (dominio HTTPS).
+
+Pre-requisitos de infra:
+
+1. DNS tipo A apontando para IP publico da EC2.
+2. Security Group com entrada em `22`, `80`, `443`.
+3. Porta interna da Evolution nao exposta publicamente.
+
+Variaveis obrigatorias no app Laravel:
+
+1. `WHATSAPP_EVOLUTION_BASE_URL`
+2. `WHATSAPP_EVOLUTION_INSTANCE`
+3. `WHATSAPP_EVOLUTION_TOKEN`
+4. `WHATSAPP_GROUP_ID`
+
+Criterios de aceite da stack:
+
+1. `php artisan whatsapp:diagnose` deve concluir com conectividade e listagem de grupos.
+2. `php artisan whatsapp:diagnose --send-test` deve enviar mensagem de teste no grupo alvo.
+3. Fluxo ponta a ponta (`youtube:check-channel` + `queue:work --once`) deve gerar envio com `whatsapp_send_video_success`.
