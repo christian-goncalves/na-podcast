@@ -1,7 +1,7 @@
 # PROJECT_SOURCE_OF_TRUTH
 
 Status: ativo
-Versao: 1.0.0
+Versao: 1.1.0
 Atualizado em: 2026-03-22
 Autor da atualizacao: codex
 
@@ -148,7 +148,8 @@ Regra:
 
 ## 8) Historico resumido de versoes
 
-1. `1.0.0` (2026-03-22): consolidacao inicial da fonte unica de verdade com estado vigente de automacao YouTube -> WhatsApp + fluxo manual local.
+1. 1.0.0 (2026-03-22): consolidacao inicial da fonte unica de verdade com estado vigente de automacao YouTube -> WhatsApp + fluxo manual local.
+2. 1.1.0 (2026-03-22): adiciona politica oficial de fallback RSS -> API v3 com logs e metricas de diagnostico.
 ## 9) Proxima etapa recomendada
 
 Objetivo imediato:
@@ -166,3 +167,31 @@ Checklist da etapa:
 7. Validar no banco `sent_to_whatsapp=true` para o video enviado.
 8. Validar logs com `youtube_check_channel_completed` e `whatsapp_send_video_success`.
 9. Reexecutar o fluxo e confirmar idempotencia (sem reenvio do mesmo `youtube_id`).
+
+## 10) Comportamento de coleta com fallback (RSS -> API)
+
+Politica vigente de coleta:
+
+1. Fonte primaria: RSS do canal.
+2. Se RSS retornar vazio, sistema tenta YouTube API v3 quando fallback estiver habilitado.
+3. Se RSS retornar erro, sistema tenta YouTube API v3 quando fallback estiver habilitado.
+4. Se fallback tambem nao retornar itens, o ciclo encerra sem criar novos videos.
+
+Configuracoes de fallback:
+
+1. `YOUTUBE_FALLBACK_ENABLED=true`
+2. `YOUTUBE_FALLBACK_WHEN_RSS_EMPTY=true`
+3. `YOUTUBE_FALLBACK_WHEN_RSS_ERROR=true`
+
+Observabilidade de fallback:
+
+1. Logs:
+- `youtube_rss_empty_fallback_api`
+- `youtube_rss_error_fallback_api`
+- `youtube_fallback_api_success`
+- `youtube_fallback_api_empty`
+
+2. Metricas:
+- `automation_youtube_rss_empty_count`
+- `automation_youtube_fallback_api_count`
+- `automation_youtube_fallback_api_success_count`

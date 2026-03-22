@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Infrastructure\Youtube;
 
 use App\Infrastructure\Youtube\Contracts\YoutubeClientInterface;
+use App\Support\Metrics\MetricsInterface;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class YoutubeClient implements YoutubeClientInterface
 {
     public function __construct(
         private readonly HttpFactory $http,
+        private readonly MetricsInterface $metrics,
     ) {}
 
     public function fetchLatestVideos(): array
@@ -26,7 +30,60 @@ final class YoutubeClient implements YoutubeClientInterface
             return $this->fetchFromApi();
         }
 
-        return $this->fetchFromRss();
+        $rss = $this->fetchFromRssWithMeta();
+
+        if ($rss['status'] === 'success') {
+            return $rss['videos'];
+        }
+
+        if ($rss['status'] === 'empty') {
+            $this->metrics->increment('youtube_rss_empty_count');
+        }
+
+        if (! $this->shouldUseFallback($rss['status'])) {
+            return $rss['videos'];
+        }
+
+        $this->metrics->increment('youtube_fallback_api_count');
+
+        if ($rss['status'] === 'empty') {
+            Log::warning('youtube_rss_empty_fallback_api', [
+                'feature' => 'youtube_whatsapp_automation',
+                'action' => 'check_channel',
+                'result' => 'warning',
+            ]);
+        }
+
+        if ($rss['status'] === 'error') {
+            Log::warning('youtube_rss_error_fallback_api', [
+                'feature' => 'youtube_whatsapp_automation',
+                'action' => 'check_channel',
+                'result' => 'warning',
+            ]);
+        }
+
+        $apiVideos = $this->fetchFromApi();
+
+        if ($apiVideos === []) {
+            Log::warning('youtube_fallback_api_empty', [
+                'feature' => 'youtube_whatsapp_automation',
+                'action' => 'check_channel',
+                'result' => 'warning',
+            ]);
+
+            return [];
+        }
+
+        $this->metrics->increment('youtube_fallback_api_success_count');
+
+        Log::info('youtube_fallback_api_success', [
+            'feature' => 'youtube_whatsapp_automation',
+            'action' => 'check_channel',
+            'result' => 'success',
+            'fetched' => count($apiVideos),
+        ]);
+
+        return $apiVideos;
     }
 
     /**
@@ -48,17 +105,22 @@ final class YoutubeClient implements YoutubeClientInterface
         }
 
         $maxItems = (int) config('youtube.limits.max_items', 10);
-        $response = $this->http
-            ->timeout($this->timeoutSeconds())
-            ->acceptJson()
-            ->get((string) config('youtube.api.base_url') . '/search', [
-                'part' => 'snippet',
-                'channelId' => $channelId,
-                'maxResults' => $maxItems,
-                'order' => 'date',
-                'type' => 'video',
-                'key' => $apiKey,
-            ]);
+
+        try {
+            $response = $this->http
+                ->timeout($this->timeoutSeconds())
+                ->acceptJson()
+                ->get((string) config('youtube.api.base_url') . '/search', [
+                    'part' => 'snippet',
+                    'channelId' => $channelId,
+                    'maxResults' => $maxItems,
+                    'order' => 'date',
+                    'type' => 'video',
+                    'key' => $apiKey,
+                ]);
+        } catch (Throwable) {
+            return [];
+        }
 
         if (! $response->successful()) {
             return [];
@@ -89,40 +151,73 @@ final class YoutubeClient implements YoutubeClientInterface
     }
 
     /**
-     * @return array<int, array{
-     *     youtube_id: string,
-     *     title: string,
-     *     url: string,
-     *     thumbnail: string|null,
-     *     published_at: string|null
-     * }>
+     * @return array{
+     *     status: 'success'|'empty'|'error',
+     *     videos: array<int, array{
+     *         youtube_id: string,
+     *         title: string,
+     *         url: string,
+     *         thumbnail: string|null,
+     *         published_at: string|null
+     *     }>
+     * }
      */
-    private function fetchFromRss(): array
+    private function fetchFromRssWithMeta(): array
     {
         $rssUrl = (string) config('youtube.channel.rss_url', '');
 
         if ($rssUrl === '') {
-            return [];
+            return [
+                'status' => 'error',
+                'videos' => [],
+            ];
         }
 
-        $response = $this->http
-            ->timeout($this->timeoutSeconds())
-            ->get($rssUrl);
+        try {
+            $response = $this->http
+                ->timeout($this->timeoutSeconds())
+                ->get($rssUrl);
+        } catch (Throwable) {
+            return [
+                'status' => 'error',
+                'videos' => [],
+            ];
+        }
 
         if (! $response->successful()) {
-            return [];
+            return [
+                'status' => 'error',
+                'videos' => [],
+            ];
         }
 
         $xml = simplexml_load_string($response->body());
 
-        if ($xml === false || ! isset($xml->entry)) {
-            return [];
+        if ($xml === false) {
+            return [
+                'status' => 'error',
+                'videos' => [],
+            ];
+        }
+
+        $entries = $xml->entry;
+
+        if (count($entries) === 0) {
+            $atom = $xml->children('http://www.w3.org/2005/Atom');
+            $entries = $atom->entry;
+        }
+
+        if (count($entries) === 0) {
+            return [
+                'status' => 'empty',
+                'videos' => [],
+            ];
         }
 
         $maxItems = (int) config('youtube.limits.max_items', 10);
         $normalized = [];
 
-        foreach ($xml->entry as $entry) {
+        foreach ($entries as $entry) {
             $youtubeId = $this->extractVideoIdFromRssEntry($entry);
 
             if ($youtubeId === '') {
@@ -142,7 +237,27 @@ final class YoutubeClient implements YoutubeClientInterface
             }
         }
 
-        return $normalized;
+        return [
+            'status' => $normalized === [] ? 'empty' : 'success',
+            'videos' => $normalized,
+        ];
+    }
+
+    private function shouldUseFallback(string $rssStatus): bool
+    {
+        if (! (bool) config('youtube.fallback.enabled', true)) {
+            return false;
+        }
+
+        if ($rssStatus === 'empty' && (bool) config('youtube.fallback.when_rss_empty', true)) {
+            return true;
+        }
+
+        if ($rssStatus === 'error' && (bool) config('youtube.fallback.when_rss_error', true)) {
+            return true;
+        }
+
+        return false;
     }
 
     private function timeoutSeconds(): int

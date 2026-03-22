@@ -8,6 +8,7 @@ use App\Infrastructure\Youtube\Contracts\YoutubeClientInterface;
 use App\Jobs\Whatsapp\SendVideoToWhatsappJob;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -47,6 +48,74 @@ final class CheckYoutubeChannelCommandTest extends TestCase
         ]);
 
         Queue::assertPushed(SendVideoToWhatsappJob::class, 1);
+    }
+
+    public function test_command_uses_api_fallback_when_rss_is_empty(): void
+    {
+        Queue::fake();
+        Http::fake([
+            'https://example.test/rss*' => Http::response('<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>', 200),
+            'https://www.googleapis.com/youtube/v3/search*' => Http::response([
+                'items' => [[
+                    'id' => ['videoId' => 'fallback-yt-1'],
+                    'snippet' => [
+                        'title' => 'Fallback Video',
+                        'publishedAt' => '2026-03-22T00:00:00Z',
+                        'thumbnails' => ['default' => ['url' => 'https://img.test/fallback.jpg']],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        config([
+            'youtube.enabled' => true,
+            'youtube.source' => 'rss',
+            'youtube.channel.rss_url' => 'https://example.test/rss',
+            'youtube.channel.id' => 'UCfallback',
+            'youtube.api.key' => 'api-key',
+            'youtube.fallback.enabled' => true,
+            'youtube.fallback.when_rss_empty' => true,
+        ]);
+
+        $exitCode = Artisan::call('youtube:check-channel');
+        $output = Artisan::output();
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('fetched=1, created=1', $output);
+
+        $this->assertDatabaseHas('videos', [
+            'youtube_id' => 'fallback-yt-1',
+            'title' => 'Fallback Video',
+        ]);
+
+        Queue::assertPushed(SendVideoToWhatsappJob::class, 1);
+    }
+
+    public function test_command_returns_zero_created_when_rss_and_api_are_empty(): void
+    {
+        Queue::fake();
+        Http::fake([
+            'https://example.test/rss*' => Http::response('<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>', 200),
+            'https://www.googleapis.com/youtube/v3/search*' => Http::response(['items' => []], 200),
+        ]);
+
+        config([
+            'youtube.enabled' => true,
+            'youtube.source' => 'rss',
+            'youtube.channel.rss_url' => 'https://example.test/rss',
+            'youtube.channel.id' => 'UCempty',
+            'youtube.api.key' => 'api-key',
+            'youtube.fallback.enabled' => true,
+            'youtube.fallback.when_rss_empty' => true,
+        ]);
+
+        $exitCode = Artisan::call('youtube:check-channel');
+        $output = Artisan::output();
+
+        $this->assertSame(0, $exitCode);
+        $this->assertStringContainsString('fetched=0, created=0', $output);
+        $this->assertDatabaseCount('videos', 0);
+        Queue::assertNothingPushed();
     }
 
     public function test_schedule_list_contains_check_channel_command(): void

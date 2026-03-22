@@ -129,3 +129,24 @@ php artisan youtube:check-channel
 2. `jobs` sem crescimento continuo anormal.
 3. Logs com taxa baixa de `whatsapp_send_video_failed`.
 4. Metricas de latencia e erro sendo emitidas.
+## 9) Diagnostico RSS e fallback API
+
+Quando `youtube:check-channel` retornar `fetched=0` por tempo acima do esperado:
+
+1. Validar RSS manualmente:
+```bash
+curl "https://www.youtube.com/feeds/videos.xml?channel_id=<CHANNEL_ID>"
+```
+2. Confirmar se existem `<entry>` no feed.
+3. Confirmar `YOUTUBE_CHANNEL_ID` e `YOUTUBE_API_KEY` para fallback.
+4. Verificar logs de fallback:
+- `youtube_rss_empty_fallback_api`
+- `youtube_rss_error_fallback_api`
+- `youtube_fallback_api_success`
+- `youtube_fallback_api_empty`
+5. Reexecutar:
+```bash
+php artisan config:clear
+php artisan youtube:check-channel
+php artisan queue:work --once
+```

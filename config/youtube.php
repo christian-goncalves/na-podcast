@@ -15,6 +15,12 @@ return [
         'key' => env('YOUTUBE_API_KEY', ''),
     ],
 
+    'fallback' => [
+        'enabled' => env('YOUTUBE_FALLBACK_ENABLED', true),
+        'when_rss_empty' => env('YOUTUBE_FALLBACK_WHEN_RSS_EMPTY', true),
+        'when_rss_error' => env('YOUTUBE_FALLBACK_WHEN_RSS_ERROR', true),
+    ],
+
     'cache' => [
         'ttl' => (int) env('YOUTUBE_CACHE_TTL', 300),
     ],
