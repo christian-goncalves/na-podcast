@@ -1,21 +1,29 @@
 ## Operations Runbook
 
 Data: 2026-03-22
-Escopo: automacao YouTube -> WhatsApp
+Escopo: automacao YouTube -> WhatsApp (Evolution API)
 
 ## 1) Pre-deploy (checklist)
 
 1. Confirmar `.env` com `APP_ENV=production` no servidor alvo.
-2. Confirmar credenciais e destino:
+2. Confirmar origem YouTube via RSS:
+- `YOUTUBE_SOURCE=rss`
+- `YOUTUBE_RSS_URL` configurado para o canal alvo.
+3. Confirmar credenciais/destino WhatsApp:
 - `WHATSAPP_GROUP_ID`
 - `WHATSAPP_EVOLUTION_BASE_URL`
 - `WHATSAPP_EVOLUTION_INSTANCE`
 - `WHATSAPP_EVOLUTION_TOKEN`
-- `YOUTUBE_RSS_URL` ou (`YOUTUBE_API_KEY` + `YOUTUBE_CHANNEL_ID`)
-3. Validar banco e fila:
+4. Confirmar template da mensagem:
+- `WHATSAPP_MESSAGE_TEMPLATE` deve conter `{{video_url}}`
+- Se vazio/invalido, sistema aplica fallback automatico.
+5. Confirmar frequencia e politica de envio:
+- `AUTOMATION_POLL_EVERY_MINUTES=20`
+- execucao despacha somente 1 video inedito por ciclo.
+6. Validar banco e fila:
 - `php artisan migrate:status`
 - `QUEUE_CONNECTION=database` (ou provider equivalente)
-4. Confirmar scheduler habilitado:
+7. Confirmar scheduler habilitado:
 - `php artisan schedule:list`
 
 ## 2) Deploy recomendado
@@ -40,6 +48,9 @@ Executar `schedule:run` a cada minuto no servidor:
 ```cron
 * * * * * cd /var/www/na_podcast && php artisan schedule:run >> /dev/null 2>&1
 ```
+
+Observacao:
+- O cron roda por minuto, mas o comando `youtube:check-channel` executa no intervalo de 20 minutos configurado.
 
 ## 4) Supervisor do Worker de Fila
 
@@ -81,8 +92,9 @@ Validar evidencias:
 
 1. `youtube:check-channel` listado no scheduler.
 2. Execucao do comando concluida sem erro fatal.
-3. Worker processa ao menos um job.
-4. Logs recentes com:
+3. Worker processa ao menos um job quando houver pendencia.
+4. Em ciclo com multiplos ineditos, apenas 1 job e disparado.
+5. Logs recentes com:
 - `youtube_check_channel_completed`
 - `whatsapp_send_video_success` ou `whatsapp_send_video_failed`
 - `metric_increment` e `metric_timing`

@@ -19,14 +19,13 @@ final class DispatchPendingVideosService
     public function handle(): array
     {
         $maxAttempts = max(1, (int) config('whatsapp.retries.max_attempts', 3));
-        $batchSize = max(1, (int) config('automation.limits.dispatch_batch_size', 20));
 
         $videos = Video::query()
             ->where('sent_to_whatsapp', false)
             ->where('send_attempts', '<', $maxAttempts)
-            ->orderBy('published_at')
-            ->orderBy('id')
-            ->limit($batchSize)
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->limit(1)
             ->get(['id']);
 
         $videoIds = $videos->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();

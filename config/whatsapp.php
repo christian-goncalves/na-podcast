@@ -13,6 +13,11 @@ return [
         'group_id' => env('WHATSAPP_GROUP_ID', ''),
     ],
 
+    'message' => [
+        'template' => env('WHATSAPP_MESSAGE_TEMPLATE', "Novo video publicado\n\n{{video_url}}"),
+        'fallback_template' => "Novo video publicado\n\n{{video_url}}",
+    ],
+
     'timeouts' => [
         'upstream_ms' => (int) env('WHATSAPP_UPSTREAM_TIMEOUT_MS', 1200),
     ],

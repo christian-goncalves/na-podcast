@@ -52,10 +52,16 @@ final class SendVideoMessageService
 
     private function buildMessage(Video $video): string
     {
-        $title = trim((string) $video->title);
         $url = trim((string) $video->url);
 
-        return "Novo video publicado\n\n{$title}\n\n{$url}";
+        $template = trim((string) config('whatsapp.message.template', ''));
+        $fallbackTemplate = (string) config('whatsapp.message.fallback_template', "Novo video publicado\n\n{{video_url}}");
+
+        if ($template === '' || ! str_contains($template, '{{video_url}}')) {
+            $template = $fallbackTemplate;
+        }
+
+        return str_replace('{{video_url}}', $url, $template);
     }
 
     /**

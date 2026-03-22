@@ -4,7 +4,7 @@ return [
     'enabled' => env('AUTOMATION_ENABLED', true),
 
     'schedule' => [
-        'poll_every_minutes' => (int) env('AUTOMATION_POLL_EVERY_MINUTES', 5),
+        'poll_every_minutes' => (int) env('AUTOMATION_POLL_EVERY_MINUTES', 20),
     ],
 
     'queue' => [
@@ -13,7 +13,7 @@ return [
     ],
 
     'limits' => [
-        'dispatch_batch_size' => (int) env('AUTOMATION_DISPATCH_BATCH_SIZE', 20),
+        'dispatch_batch_size' => (int) env('AUTOMATION_DISPATCH_BATCH_SIZE', 1),
     ],
 
     'metrics' => [
