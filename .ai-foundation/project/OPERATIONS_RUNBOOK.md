@@ -1,9 +1,39 @@
 ## Operations Runbook
 
-Data: 2026-03-21
+Data: 2026-03-22
 Escopo: automacao YouTube -> WhatsApp
 
-## 1) Cron do Scheduler
+## 1) Pre-deploy (checklist)
+
+1. Confirmar `.env` com `APP_ENV=production` no servidor alvo.
+2. Confirmar credenciais e destino:
+- `WHATSAPP_GROUP_ID`
+- `WHATSAPP_EVOLUTION_BASE_URL`
+- `WHATSAPP_EVOLUTION_INSTANCE`
+- `WHATSAPP_EVOLUTION_TOKEN`
+- `YOUTUBE_RSS_URL` ou (`YOUTUBE_API_KEY` + `YOUTUBE_CHANNEL_ID`)
+3. Validar banco e fila:
+- `php artisan migrate:status`
+- `QUEUE_CONNECTION=database` (ou provider equivalente)
+4. Confirmar scheduler habilitado:
+- `php artisan schedule:list`
+
+## 2) Deploy recomendado
+
+```bash
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+php artisan optimize
+```
+
+Aplicar migrations:
+
+```bash
+php artisan migrate --force
+```
+
+## 3) Cron do Scheduler
 
 Executar `schedule:run` a cada minuto no servidor:
 
@@ -11,7 +41,7 @@ Executar `schedule:run` a cada minuto no servidor:
 * * * * * cd /var/www/na_podcast && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-## 2) Supervisor do Worker de Fila
+## 4) Supervisor do Worker de Fila
 
 Arquivo de exemplo: `/etc/supervisor/conf.d/na-podcast-worker.conf`
 
@@ -37,7 +67,43 @@ sudo supervisorctl update
 sudo supervisorctl status
 ```
 
-## 3) Comandos de diagnostico rapido
+## 5) Verificacao pos-deploy
+
+Executar em ordem:
+
+```bash
+php artisan schedule:list
+php artisan youtube:check-channel
+php artisan queue:work --once
+```
+
+Validar evidencias:
+
+1. `youtube:check-channel` listado no scheduler.
+2. Execucao do comando concluida sem erro fatal.
+3. Worker processa ao menos um job.
+4. Logs recentes com:
+- `youtube_check_channel_completed`
+- `whatsapp_send_video_success` ou `whatsapp_send_video_failed`
+- `metric_increment` e `metric_timing`
+
+## 6) Rollback operacional
+
+Se houver regressao apos deploy:
+
+1. Pausar worker no supervisor.
+2. Restaurar `.env` e build/config anterior.
+3. Reverter release de codigo (tag/commit anterior).
+4. Recarregar supervisor e validar `queue:work --once`.
+5. Executar:
+- `php artisan config:clear`
+- `php artisan cache:clear`
+- `php artisan optimize:clear`
+
+Observacao:
+- Rollback de migration depende da estrategia de dados; preferir migration forward-only em producao.
+
+## 7) Diagnostico rapido
 
 ```bash
 php artisan schedule:list
@@ -45,9 +111,9 @@ php artisan queue:work --once
 php artisan youtube:check-channel
 ```
 
-## 4) Sinais de saude minima
+## 8) Sinais de saude minima
 
-1. `youtube:check-channel` aparece no `schedule:list`.
-2. Worker supervisor em estado `RUNNING`.
-3. Logs recentes com `youtube_check_channel_completed`.
-4. Logs de envio com `whatsapp_send_video_success` e monitoramento de `whatsapp_send_video_failed`.
+1. Worker supervisor em estado `RUNNING`.
+2. `jobs` sem crescimento continuo anormal.
+3. Logs com taxa baixa de `whatsapp_send_video_failed`.
+4. Metricas de latencia e erro sendo emitidas.

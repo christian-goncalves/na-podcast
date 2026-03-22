@@ -9,6 +9,27 @@ Atualizado em: 2026-03-22
 
 ## Entradas de decisao
 
+### 2026-03-22 - Go-live operacional (execucao local com bloqueio externo)
+
+Contexto:
+- Fases 1 a 5 concluidas no `IMPLEMENTATION_PLAN.md`.
+- Necessidade de validar readiness operacional com evidencias.
+
+Decisao:
+1. Executar checklist de go-live localmente com validacoes de scheduler, comando, fila, logs e metricas.
+2. Registrar resultado em `GO_LIVE_CHECKLIST.md`.
+3. Revisar `OPERATIONS_RUNBOOK.md` com pre-deploy, deploy, pos-deploy e rollback.
+
+Resultado:
+1. Scheduler e comando operacional validados.
+2. Worker processa job (`queue:work --once`) e telemetria foi emitida.
+3. Envio real bloqueado por credenciais ausentes da Evolution API/WhatsApp.
+4. Captura real do YouTube bloqueada por fonte externa nao configurada no `.env`.
+
+Trade-off:
+- Sistema considerado pronto para producao em nivel estrutural/operacional interno.
+- Go-live completo depende apenas de configuracao de credenciais externas no ambiente alvo.
+
 ### 2026-03-22 - Governanca documental (limpeza conservadora)
 
 Contexto:

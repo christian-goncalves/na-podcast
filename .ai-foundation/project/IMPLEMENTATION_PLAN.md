@@ -294,3 +294,11 @@ Resultado final:
 3. Observabilidade mínima implementada (logs estruturados e métricas operacionais).
 4. Operação documentada em `OPERATIONS_RUNBOOK.md`.
 5. Suite de testes executada com sucesso.
+
+## Proxima etapa recomendada (pos go-live)
+
+1. Configurar credenciais externas no ambiente alvo (WhatsApp/Evolution + fonte YouTube).
+2. Reexecutar checklist de .ai-foundation/project/GO_LIVE_CHECKLIST.md.
+3. Validar ao menos um evento real whatsapp_send_video_success em log.
+4. Registrar resultado final no DECISIONS_LOG.md.
+
