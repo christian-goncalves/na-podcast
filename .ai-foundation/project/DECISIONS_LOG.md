@@ -73,3 +73,26 @@ Trade-off:
 4. Envio WhatsApp por fila para desacoplar ingestao.
 5. Scheduler compatível com Laravel 13 (`withSchedule`/`routes/console.php`).
 6. Observabilidade minima desde o MVP.
+
+### 2026-03-22 - Feature manual web para envio YouTube -> WhatsApp
+
+Contexto:
+- Solicitada uma tela local para envio manual por URL de video YouTube.
+- Escopo definido: sem autenticacao nesta versao, grupo fixo por configuracao e bloqueio de duplicidade.
+
+Decisao:
+1. Implementar tela web local com fluxo manual (GET/POST).
+2. Validar URL de YouTube via `FormRequest`.
+3. Bloquear duplicidade por `youtube_id` sem reenfileirar envio.
+4. Manter destino fixo por `config('whatsapp.destination.group_id')`.
+5. Reutilizar job existente `SendVideoToWhatsappJob` para manter padrao assincrono.
+
+Resultado:
+1. Tela manual implementada com feedback de sucesso, duplicidade e erro.
+2. Novo service `ManualVideoSendService` aplicado para extracao de id, persistencia e dispatch.
+3. Logs estruturados `manual_send_*` e metricas de sucesso/erro/duracao adicionados.
+4. Testes de feature e unit adicionados para cobertura do novo fluxo.
+
+Trade-off:
+- Para manter simplicidade do MVP manual, o titulo do video e preenchido com formato interno baseado em `youtube_id`.
+- Enriquecimento por metadata externa (titulo real do YouTube) fica como evolucao futura.

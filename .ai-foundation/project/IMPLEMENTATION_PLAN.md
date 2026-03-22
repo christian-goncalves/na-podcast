@@ -302,3 +302,54 @@ Resultado final:
 3. Validar ao menos um evento real whatsapp_send_video_success em log.
 4. Registrar resultado final no DECISIONS_LOG.md.
 
+
+## Fase 6 - Feature manual web (pos go-live)
+
+Status da fase: `concluido`
+
+### F6.1 HTTP + UI
+
+Tarefas:
+
+1. Criar rota GET da tela manual e POST de submissao.
+2. Criar `FormRequest` com validacao de URL YouTube.
+3. Criar controller fino para delegar ao service e devolver feedback.
+4. Criar Blade simples em portugues com campo URL e botao `Salvar e Enviar`.
+
+Status: `concluido`
+
+### F6.2 Caso de uso manual
+
+Tarefas:
+
+1. Criar `ManualVideoSendService`.
+2. Extrair/normalizar `youtube_id` da URL.
+3. Bloquear duplicidade por `youtube_id` sem reenvio.
+4. Persistir novo registro em `videos`.
+5. Despachar `SendVideoToWhatsappJob` para envio assincrono.
+
+Status: `concluido`
+
+### F6.3 Observabilidade manual
+
+Tarefas:
+
+1. Registrar logs estruturados para `manual_send`.
+2. Instrumentar metricas de sucesso, erro e duracao.
+
+Status: `concluido`
+
+### F6.4 Testes da feature manual
+
+Tarefas:
+
+1. Feature tests para renderizacao, POST valido, duplicado e URL invalida.
+2. Unit tests do service para extracao de `youtube_id`, duplicidade e caminho feliz.
+
+Status: `concluido`
+
+Critero de pronto da Fase 6:
+
+1. URL nova enviada manualmente pela tela cria registro e dispara job.
+2. URL duplicada e bloqueada com feedback claro.
+3. Grupo de destino permanece fixo em `config('whatsapp.destination.group_id')`.

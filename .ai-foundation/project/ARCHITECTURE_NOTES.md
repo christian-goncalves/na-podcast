@@ -185,3 +185,55 @@ Critério de pronto:
 4. Usar queue para envio WhatsApp, evitando acoplamento no fluxo de ingestão.
 5. Adotar scheduler compatível com Laravel 13 (`withSchedule`/`routes/console.php`), não depender de `Console/Kernel.php`.
 6. Garantir observabilidade mínima desde o MVP.
+
+## 8) Extensao arquitetural - Manual Web Trigger
+
+Novo modulo funcional introduzido:
+
+1. `ManualWebTrigger`: entrada manual por HTTP para envio de video YouTube ao fluxo existente.
+
+### 8.1 Fluxo manual ponta a ponta
+
+1. Usuario acessa tela local (`GET /manual/youtube`).
+2. Usuario envia URL YouTube (`POST /manual/youtube`).
+3. `ManualYoutubeSendRequest` valida formato da URL.
+4. `ManualVideoSendService` extrai `youtube_id` e aplica deduplicacao.
+5. Em item novo, persiste em `videos` e dispara `SendVideoToWhatsappJob`.
+6. Job reutiliza `SendVideoMessageService` com grupo fixo em config.
+
+### 8.2 Encaixe nas camadas
+
+1. HTTP
+- `app/Http/Controllers/Manual/ManualYoutubeSendController.php`
+- `app/Http/Requests/Manual/ManualYoutubeSendRequest.php`
+- `resources/views/manual/youtube-send.blade.php`
+
+2. Application
+- `app/Services/Videos/ManualVideoSendService.php`
+
+3. Support
+- `app/Support/YoutubeUrl.php` (extracao/normalizacao de `youtube_id`)
+
+4. Infrastructure reutilizada
+- `app/Jobs/Whatsapp/SendVideoToWhatsappJob.php`
+- `app/Services/Whatsapp/SendVideoMessageService.php`
+- `app/Infrastructure/Whatsapp/EvolutionApiClient.php`
+
+### 8.3 Observabilidade manual
+
+1. Logs estruturados:
+- `manual_send_success`
+- `manual_send_duplicate`
+- `manual_send_invalid_url`
+- `manual_send_failed`
+
+2. Metricas:
+- `automation_manual_send_success_count`
+- `automation_manual_send_error_count`
+- `automation_manual_send_duration_ms`
+
+### 8.4 Decisoes de produto refletidas na arquitetura
+
+1. Modo manual local sem autenticacao nesta primeira versao.
+2. Grupo de destino fixo via configuracao.
+3. Regra de nao duplicar/reenviar por `youtube_id`.
