@@ -30,7 +30,18 @@ final class SendVideoToWhatsappJobTest extends TestCase
                         'status_code' => 200,
                         'provider_message_id' => 'provider-123',
                         'response' => ['ok' => true],
+                        'error' => null,
                     ];
+                }
+
+                public function checkConnectionState(): array
+                {
+                    return ['success' => true, 'status_code' => 200, 'response' => [], 'error' => null];
+                }
+
+                public function listGroups(): array
+                {
+                    return ['success' => true, 'status_code' => 200, 'groups' => [], 'response' => [], 'error' => null];
                 }
             };
         });
@@ -70,7 +81,18 @@ final class SendVideoToWhatsappJobTest extends TestCase
                         'status_code' => 503,
                         'provider_message_id' => null,
                         'response' => ['error' => 'provider_unavailable'],
+                        'error' => 'provider_unavailable',
                     ];
+                }
+
+                public function checkConnectionState(): array
+                {
+                    return ['success' => true, 'status_code' => 200, 'response' => [], 'error' => null];
+                }
+
+                public function listGroups(): array
+                {
+                    return ['success' => true, 'status_code' => 200, 'groups' => [], 'response' => [], 'error' => null];
                 }
             };
         });

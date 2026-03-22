@@ -26,8 +26,11 @@ Atualizado em: 2026-03-22
 2. `GO_LIVE_CHECKLIST.md` (apoio operacional pontual, nao normativo).
 3. `IMPLEMENTATION_VIEW_YOUTUBE.md` (prompt historico, nao normativo).
 4. `EVOLUTION_SERVER_STACK_PLAN.md` (apoio operacional da infraestrutura Evolution em servidor, nao normativo).
+5. `WHATSAPP_RUNTIME_BASELINE.md` (evidencia tecnica de runtime para diagnostico, nao normativo).
 
 ## Referencia cruzada para operacao
 
 1. Estado vigente e criterios oficiais: `PROJECT_SOURCE_OF_TRUTH.md`.
 2. Plano operacional detalhado da stack Evolution: `EVOLUTION_SERVER_STACK_PLAN.md`.
+
+

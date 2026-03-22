@@ -93,3 +93,13 @@ Definir plano operacional para subir a stack da Evolution API em servidor AWS Ub
 - pausar envio automatico se necessario
 - corrigir conectividade/auth
 - executar `whatsapp:diagnose --send-test` para liberar retorno.
+
+## 11) Compatibilidade de endpoint (instancia atual)
+
+1. Header de autenticacao adotado: `apikey`.
+2. Endpoint de listagem de grupos requer query `getParticipants=false`.
+3. Endpoints homologados:
+- `WHATSAPP_EVOLUTION_ENDPOINT_SEND_TEXT=/message/sendText/{instance}`
+- `WHATSAPP_EVOLUTION_ENDPOINT_CONNECTION_STATE=/instance/connectionState/{instance}`
+- `WHATSAPP_EVOLUTION_ENDPOINT_LIST_GROUPS=/group/fetchAllGroups/{instance}?getParticipants=false`
+4. Timeout recomendado para diagnostico em homologacao: `WHATSAPP_UPSTREAM_TIMEOUT_MS=5000`.

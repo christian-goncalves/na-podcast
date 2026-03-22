@@ -150,3 +150,39 @@ php artisan config:clear
 php artisan youtube:check-channel
 php artisan queue:work --once
 ```
+## 10) Diagnostico WhatsApp (Evolution)
+
+Fluxo recomendado para liberar envio real:
+
+1. Validar configuracao no `.env`:
+- `WHATSAPP_EVOLUTION_BASE_URL`
+- `WHATSAPP_EVOLUTION_INSTANCE`
+- `WHATSAPP_EVOLUTION_TOKEN`
+- `WHATSAPP_GROUP_ID`
+
+2. Descobrir `group_id`:
+```bash
+php artisan whatsapp:list-groups
+```
+
+3. Rodar diagnostico sem envio:
+```bash
+php artisan whatsapp:diagnose
+```
+
+4. Rodar diagnostico com envio de teste:
+```bash
+php artisan whatsapp:diagnose --send-test
+```
+
+5. Se diagnostico OK, executar fluxo normal:
+```bash
+php artisan youtube:check-channel
+php artisan queue:work --once
+```
+
+Evidencias esperadas:
+
+1. `whatsapp_test_message_success` em log.
+2. `whatsapp_send_video_success` em log para video novo.
+3. `sent_to_whatsapp=true` no registro do video.

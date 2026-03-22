@@ -66,7 +66,18 @@ final class YoutubeWhatsappContractsTest extends TestCase
                         'status_code' => 200,
                         'provider_message_id' => 'contract-provider-id',
                         'response' => ['delivered' => true],
+                        'error' => null,
                     ];
+                }
+
+                public function checkConnectionState(): array
+                {
+                    return ['success' => true, 'status_code' => 200, 'response' => [], 'error' => null];
+                }
+
+                public function listGroups(): array
+                {
+                    return ['success' => true, 'status_code' => 200, 'groups' => [], 'response' => [], 'error' => null];
                 }
             };
         });

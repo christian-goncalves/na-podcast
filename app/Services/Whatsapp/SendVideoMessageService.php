@@ -53,6 +53,7 @@ final class SendVideoMessageService
     private function buildMessage(Video $video): string
     {
         $url = trim((string) $video->url);
+        $title = trim((string) $video->title);
 
         $template = trim((string) config('whatsapp.message.template', ''));
         $fallbackTemplate = (string) config('whatsapp.message.fallback_template', "Novo video publicado\n\n{{video_url}}");
@@ -61,7 +62,19 @@ final class SendVideoMessageService
             $template = $fallbackTemplate;
         }
 
-        return str_replace('{{video_url}}', $url, $template);
+        $template = $this->decodeEscapedNewlines($template);
+
+        $replacements = [
+            '{{video_url}}' => $url,
+            '{{video_title}}' => $title,
+        ];
+
+        return strtr($template, $replacements);
+    }
+
+    private function decodeEscapedNewlines(string $template): string
+    {
+        return str_replace(['\\r\\n', '\\n', '\\r'], ["\r\n", "\n", "\r"], $template);
     }
 
     /**
@@ -82,3 +95,5 @@ final class SendVideoMessageService
         return 'whatsapp_send_failed';
     }
 }
+
+
